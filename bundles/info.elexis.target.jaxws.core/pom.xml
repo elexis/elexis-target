@@ -4,7 +4,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>info.elexis.target</groupId>
 	<artifactId>jaxws.core</artifactId>
-	<version>4.0.3</version>
+	<version>4.100.5</version>
 
 	<properties>
 		<maven.build.timestamp.format>yyyyMMdd-HHmm</maven.build.timestamp.format>
@@ -129,7 +129,7 @@
 		<dependency>
 			<groupId>com.sun.xml.ws</groupId>
 			<artifactId>jaxws-rt</artifactId>
-			<version>${project.version}</version>
+			<version>4.0.5</version>
 			<exclusions>
 				<exclusion>
 					<groupId>jakarta.annotation</groupId>

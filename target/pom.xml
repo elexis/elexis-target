@@ -255,6 +255,21 @@
 							<transitive>false</transitive>
 							<source>true</source>
 						</artifact>  -->
+						<artifact>
+							<id>io.quarkus:quarkus-vertx:3.40.1.2</id>
+							<transitive>false</transitive>
+							<source>true</source>
+						</artifact>
+						<artifact>
+							<id>io.quarkus.arc:arc:3.40.1.2</id>
+							<transitive>false</transitive>
+							<source>true</source>
+						</artifact>
+						<artifact>
+							<id>io.smallrye.common:smallrye-common-annotation:2.14.0</id>
+							<transitive>false</transitive>
+							<source>true</source>
+						</artifact>
 					</artifacts>
 					<featureDefinitions>
 						<!--  =============================================  -->
@@ -359,12 +374,12 @@
 								<transitive>false</transitive> 
 									<source>true</source> </artifact> -->
 								<artifact>
-									<id>org.apache.commons:commons-lang3:3.17.0</id>
+									<id>org.apache.commons:commons-lang3:3.20.0</id>
 									<transitive>false</transitive>
 									<source>true</source>
 								</artifact>
 								<artifact>
-									<id>org.apache.commons:commons-text:1.13.0</id>
+									<id>org.apache.commons:commons-text:1.15.0</id>
 									<transitive>false</transitive>
 									<source>true</source>
 								</artifact>
@@ -374,7 +389,11 @@
 									<source>true</source>
 								</artifact>
 								<artifact>
-									<id>commons-io:commons-io:2.18.0</id>
+									<id>commons-io:commons-io:2.22.0</id>
+									<source>true</source>
+								</artifact>
+								<artifact>
+									<id>commons-net:commons-net:3.13.0</id>
 									<source>true</source>
 								</artifact>
 								<artifact>

@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>info.elexis.target</groupId>
+		<artifactId>elexis-target-bundles</artifactId>
+		<version>2026.12.0-SNAPSHOT</version>
+	</parent>
+
+	<!--
+		info.elexis.target.hapi.fhir - HAPI FHIR (R4 + client) as ONE OSGi bundle.
+
+		Why a merged bundle (details: ../../NOTES.md, "Analysis: info.elexis.target.hapi.fhir"):
+		  * upstream OSGi metadata is unusable: org.hl7.fhir.r4/utilities import ca.uhn.fhir.* in a range
+		    that excludes the HAPI release they ship with; caching-api and client-apache-http5 have no manifest
+		  * ca.uhn.fhir.rest.client.apache and ca.uhn.fhir.rest.client.tls are split between
+		    hapi-fhir-client and hapi-fhir-client-apache-http5
+		  * HAPI looks up the cache provider via ServiceLoader (works if provider and API are in one bundle)
+
+		Content: ONLY HAPI's own jars (groupId ca.uhn.hapi.fhir) are inlined. Third-party libraries
+		(Jackson, Guava, Commons, HttpClient 4/5, Caffeine, ICU, SLF4J, jakarta.annotation) are imported
+		from the target. Not included (unused in Elexis): server, converter, dstu3, validation resources,
+		okhttp client.
+
+		Bundle-SymbolicName stays info.elexis.target.hapi.fhir (Require-Bundle in core/base/medelexis,
+		test poms, launch configurations).
+
+		Version: <HAPI version>.<n>, n = our rebuild counter for that HAPI version.
+	-->
+	<artifactId>hapi.fhir</artifactId>
+	<version>8.12.1.1</version>
+	<packaging>bundle</packaging>
+	<name>HAPI FHIR ${hapi.fhir.version} (R4, client) as OSGi bundle</name>
+
+	<properties>
+		<hapi.fhir.version>8.12.1</hapi.fhir.version>
+		<!-- fhir_core_version of hapi-fhir ${hapi.fhir.version} (version of the org.hl7.fhir.* packages) -->
+		<fhir.core.version>6.9.12</fhir.core.version>
+		<!-- checked for updates by tools/check-target.py -->
+		<upstream.artifact>ca.uhn.hapi.fhir:hapi-fhir-base:${hapi.fhir.version}</upstream.artifact>
+		<sources.directory>${project.build.directory}/merged-sources</sources.directory>
+	</properties>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>ca.uhn.hapi.fhir</groupId>
+				<artifactId>hapi-fhir-bom</artifactId>
+				<version>${hapi.fhir.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
+	<!--
+		NOT <optional>: maven-bundle-plugin makes every package coming from an optional dependency (and
+		its transitive ones) an optional import, which overrides Import-Package below (8.12.1.0 had
+		Jackson, Guava, ... optional). The published pom has no dependencies anyway (flatten removes them,
+		see ../pom.xml). Transitive third-party dependencies stay on the build classpath so bnd can compute
+		the Import-Package version ranges.
+	-->
+	<dependencies>
+		<dependency>
+			<groupId>ca.uhn.hapi.fhir</groupId>
+			<artifactId>hapi-fhir-base</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>ca.uhn.hapi.fhir</groupId>
+			<artifactId>hapi-fhir-client</artifactId>
+		</dependency>
+		<dependency>
+			<!-- ApacheHttp5RestfulClientFactory (ch.elexis.core.fhir.model) -->
+			<groupId>ca.uhn.hapi.fhir</groupId>
+			<artifactId>hapi-fhir-client-apache-http5</artifactId>
+		</dependency>
+		<dependency>
+			<!-- brings org.hl7.fhir.r4, org.hl7.fhir.utilities, hapi-fhir-caching-api -->
+			<groupId>ca.uhn.hapi.fhir</groupId>
+			<artifactId>hapi-fhir-structures-r4</artifactId>
+		</dependency>
+		<dependency>
+			<!-- CacheProvider implementation for hapi-fhir-caching-api (ServiceLoader) -->
+			<groupId>ca.uhn.hapi.fhir</groupId>
+			<artifactId>hapi-fhir-caching-caffeine</artifactId>
+			<!-- not managed by hapi-fhir-bom -->
+			<version>${hapi.fhir.version}</version>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.felix</groupId>
+				<artifactId>maven-bundle-plugin</artifactId>
+				<extensions>true</extensions>
+				<configuration>
+					<instructions>
+						<Bundle-SymbolicName>${project.groupId}.${project.artifactId}</Bundle-SymbolicName>
+						<Bundle-Name>HAPI FHIR ${hapi.fhir.version} (R4, client)</Bundle-Name>
+						<Bundle-Version>${project.version}</Bundle-Version>
+						<Bundle-Vendor>Elexis (repackaged HAPI FHIR, https://hapifhir.io)</Bundle-Vendor>
+						<Bundle-License>Apache-2.0</Bundle-License>
+
+						<!-- inline only HAPI's own jars (incl. transitive ones), not the third-party libraries -->
+						<Embed-Dependency>*;groupId=ca.uhn.hapi.fhir;scope=compile|runtime;inline=true</Embed-Dependency>
+						<Embed-Transitive>true</Embed-Transitive>
+
+						<!-- explicit export versions; first match wins -->
+						<_exportcontents>
+							org.hl7.fhir.instance.model.api;version="${hapi.fhir.version}",
+							org.hl7.fhir.r4.hapi.*;version="${hapi.fhir.version}",
+							org.hl7.fhir.*;version="${fhir.core.version}",
+							ca.uhn.fhir.*;version="${hapi.fhir.version}"
+						</_exportcontents>
+
+						<!--
+							Mandatory: what the parser, the R4 model and the clients need at runtime (all in the target).
+							Version ranges are computed by bnd from the jars on the build classpath.
+							Everything else (OpenTelemetry, OkHttp, Saxon, Thymeleaf, POI, Jena, commonmark, ucum,
+							Woodstox, JUnit, ph-schematron, jsr305, server classes, ...) belongs to features Elexis
+							does not use and is optional.
+						-->
+						<Import-Package>
+							javax.annotation;resolution:=optional,
+							jakarta.annotation;version="[2.1,4)",
+							com.fasterxml.jackson.*,
+							com.google.common.*,
+							com.github.benmanes.caffeine.*,
+							com.ibm.icu.*,
+							org.apache.commons.lang3.*,
+							org.apache.commons.text.*,
+							org.apache.commons.io.*,
+							org.apache.commons.codec.*,
+							org.apache.http.*;version="[4.4,5)",
+							org.apache.hc.client5.*;version="[5.4,6)",
+							org.apache.hc.core5.*;version="[5.3,6)",
+							org.slf4j.*,
+							javax.xml.*,
+							javax.net.*,
+							javax.crypto.*,
+							javax.imageio.*,
+							org.w3c.dom.*,
+							org.xml.sax.*,
+							*;resolution:=optional
+						</Import-Package>
+
+						<_removeheaders>Bnd-LastModified,Built-By,Build-Jdk-Spec,Created-By,Tool,Include-Resource,Embedded-Artifacts,Embed-Dependency,Embed-Transitive</_removeheaders>
+						<_reproducible>true</_reproducible>
+						<!-- java.* comes from the system bundle, no Import-Package entries -->
+						<_noimportjava>true</_noimportjava>
+					</instructions>
+				</configuration>
+			</plugin>
+
+			<!-- sources: merge the -sources jars of the inlined HAPI artifacts into hapi.fhir-<version>-sources.jar
+			     (picked up by includeSource="true" of the Maven location -> source bundle in the target) -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>unpack-hapi-sources</id>
+						<phase>prepare-package</phase>
+						<goals>
+							<goal>unpack-dependencies</goal>
+						</goals>
+						<configuration>
+							<classifier>sources</classifier>
+							<includeGroupIds>ca.uhn.hapi.fhir</includeGroupIds>
+							<!-- compile + runtime, same set as Embed-Dependency (excludeScope=test would exclude everything) -->
+							<includeScope>runtime</includeScope>
+							<outputDirectory>${sources.directory}</outputDirectory>
+							<excludes>META-INF/MANIFEST.MF</excludes>
+							<failOnMissingClassifierArtifact>true</failOnMissingClassifierArtifact>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>sources-jar</id>
+						<phase>package</phase>
+						<goals>
+							<goal>jar</goal>
+						</goals>
+						<configuration>
+							<classifier>sources</classifier>
+							<classesDirectory>${sources.directory}</classesDirectory>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
+			<!-- SBOM of the inlined components (the target only sees one artifact) -->
+			<plugin>
+				<groupId>org.cyclonedx</groupId>
+				<artifactId>cyclonedx-maven-plugin</artifactId>
+				<executions>
+					<execution>
+						<phase>package</phase>
+						<goals>
+							<goal>makeBom</goal>
+						</goals>
+					</execution>
+				</executions>
+				<configuration>
+					<projectType>library</projectType>
+					<includeCompileScope>true</includeCompileScope>
+					<includeProvidedScope>false</includeProvidedScope>
+					<includeRuntimeScope>true</includeRuntimeScope>
+					<includeSystemScope>false</includeSystemScope>
+					<includeTestScope>false</includeTestScope>
+					<includeLicenseText>false</includeLicenseText>
+					<outputFormat>json</outputFormat>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+</project>

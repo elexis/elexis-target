@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>info.elexis.target</groupId>
+		<artifactId>elexis-target-parent</artifactId>
+		<version>2026.12.0-SNAPSHOT</version>
+	</parent>
+
+	<!-- packaging eclipse-target-definition requires the file to be named <artifactId>.target ->
+	elexis.target -->
+	<artifactId>elexis</artifactId>
+	<packaging>eclipse-target-definition</packaging>
+	<name>Elexis Target Definition</name>
+
+	<profiles>
+		<!--
+			-Parchive: mirror the COMPLETE target platform of elexis.target into a self-contained p2 repository
+			target/archive/${target-name}/ (used by ../archive/build-archive.sh, D20).
+
+			target-platform-configuration:mirror-target-platform mirrors everything for an eclipse-target-definition
+			project (for other packagings only what the project requires; tycho-p2-extras:mirror with
+			targetPlatformAsSource only the resolved dependencies -> 1 unit, first attempt 2026-12-16).
+			Tycho always ignores sources for target-definition projects -> the archive has no source bundles.
+		-->
+		<profile>
+			<id>archive</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.eclipse.tycho</groupId>
+						<artifactId>target-platform-configuration</artifactId>
+						<version>${tycho.version}</version>
+						<configuration>
+							<environments>
+								<environment><os>linux</os><ws>gtk</ws><arch>x86_64</arch></environment>
+								<environment><os>linux</os><ws>gtk</ws><arch>aarch64</arch></environment>
+								<environment><os>win32</os><ws>win32</ws><arch>x86_64</arch></environment>
+								<environment><os>win32</os><ws>win32</ws><arch>aarch64</arch></environment>
+								<environment><os>macosx</os><ws>cocoa</ws><arch>x86_64</arch></environment>
+								<environment><os>macosx</os><ws>cocoa</ws><arch>aarch64</arch></environment>
+							</environments>
+						</configuration>
+						<executions>
+							<execution>
+								<id>mirror-target-platform</id>
+								<phase>package</phase>
+								<goals>
+									<goal>mirror-target-platform</goal>
+								</goals>
+								<configuration>
+									<destination>${project.build.directory}/archive/${target-name}</destination>
+									<name>Elexis Target ${target-name}</name>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
+	<distributionManagement>
+		<repository>
+			<id>github</id>
+			<name>GitHub Elexis Apache Maven Packages</name>
+			<url>https://maven.pkg.github.com/elexis/packages</url>
+		</repository>
+	</distributionManagement>
+</project>

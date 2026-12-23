@@ -1,18 +1,47 @@
-FROM maven:3.9-eclipse-temurin-21-jammy
+# Elexis build image for elexis-target 2026-12-java25 (Tycho 5.0.4, Java 25)
+# Build and push: ./build-and-push.sh
+#
+# Base: official Maven image on Temurin 25 / Ubuntu 24.04 (noble). It ships Maven 3.10.x; Tycho 5.0.4 is built and
+# tested against Maven 3.9.16 (requires >= 3.9.9), so Maven is replaced by 3.9.16 (from Maven Central, sha512
+# checked). The image's /usr/share/maven/ref (settings-docker.xml, prefetched repository) and the entrypoint that
+# copies it to ~/.m2 are kept.
+FROM maven:3.10.3-eclipse-temurin-25-noble
+
+ARG MAVEN_VERSION=3.9.16
+ARG MAVEN_SHA512=831a8591fe20c8243b1dbe7d71e3244f31d1665b0804b2e825e38cbbe5ce0cafb8338851f90780735568773e0a6cd07bbec107cda0b896b008b861075358b6f6
+
 ENV LANG=de_CH.UTF-8 LANGUAGE=de_CH:de LC_ALL=de_CH.UTF-8
-LABEL org.opencontainers.image.description Elexis build image for elexis-target 2025-03-java21
+LABEL org.opencontainers.image.description="Elexis build image for elexis-target 2026-12-java25"
+LABEL org.opencontainers.image.source="https://github.com/elexis/elexis-target"
+
+# libswt-gtk-4-jni pulls in GTK 3 for the UI tests (xvfb); netcat is a virtual package on noble -> netcat-openbsd
 RUN apt-get update && \
-    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libswt-gtk-4-jni dbus-x11 xvfb at-spi2-core netcat && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        libswt-gtk-4-jni dbus-x11 xvfb at-spi2-core netcat-openbsd locales tzdata && \
     echo "de_CH.UTF-8 UTF-8" >> /etc/locale.gen && \
-    locale-gen de_CH.UTF-8 && \ 
+    locale-gen de_CH.UTF-8 && \
     ln -fs /usr/share/zoneinfo/Europe/Zurich /etc/localtime && \
     dpkg-reconfigure -f noninteractive tzdata && \
     rm -rf /var/lib/apt/lists/* && \
     chmod ugo+rwx /root/
+
+# Maven ${MAVEN_VERSION} instead of the image's 3.10.x (keep ${MAVEN_HOME}/ref)
+RUN set -eux; \
+    cd /tmp; \
+    curl -fsSLO --retry 3 "https://repo1.maven.org/maven2/org/apache/maven/apache-maven/${MAVEN_VERSION}/apache-maven-${MAVEN_VERSION}-bin.tar.gz"; \
+    echo "${MAVEN_SHA512} *apache-maven-${MAVEN_VERSION}-bin.tar.gz" | sha512sum -c -; \
+    find "${MAVEN_HOME}" -mindepth 1 -maxdepth 1 ! -name ref -exec rm -rf {} +; \
+    tar -xzf "apache-maven-${MAVEN_VERSION}-bin.tar.gz" -C "${MAVEN_HOME}" --strip-components=1; \
+    rm "apache-maven-${MAVEN_VERSION}-bin.tar.gz"; \
+    mvn --version | grep -q "Apache Maven ${MAVEN_VERSION}"
+
 COPY jsign-5.0.jar /opt/jsign-5.0.jar
 COPY jsign /jsign
+# prefetch Tycho 5.0.4 and the compiler into the reference repository (copied to ~/.m2 by the entrypoint)
 COPY pom.xml /tmp/pom.xml
-RUN mvn -B -f /tmp/pom.xml -s /usr/share/maven/ref/settings-docker.xml dependency:resolve
+RUN mvn -B -f /tmp/pom.xml -s /usr/share/maven/ref/settings-docker.xml \
+        org.apache.maven.plugins:maven-dependency-plugin:3.11.0:resolve && \
+    rm /tmp/pom.xml
 # expose 8000 for tycho debugging
 EXPOSE 8000
 EXPOSE 7234

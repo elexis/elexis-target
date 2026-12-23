@@ -4,11 +4,14 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>info.elexis.target</groupId>
 	<artifactId>docker-build</artifactId>
-	<version>2025-03-java21</version>
+	<version>2026-12-java25</version>
 
 	<properties>
-		<tycho.version>4.0.12</tycho.version>
-		<junit.version>4.13.1</junit.version>
+		<!-- keep in sync with the consumer poms (elexis-3-core pom.xml: tycho.version, tycho-compiler-plugin deps) -->
+		<tycho.version>5.0.4</tycho.version>
+		<ecj.version>3.47.0</ecj.version>
+		<lombok.version>1.18.48</lombok.version>
+		<junit.version>4.13.2</junit.version>
 		<mockito.version>1.9.0</mockito.version>
 	</properties>
 
@@ -82,6 +85,27 @@
 			<groupId>org.eclipse.tycho</groupId>
 			<artifactId>target-platform-configuration</artifactId>
 			<version>${tycho.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.tycho.extras</groupId>
+			<artifactId>tycho-p2-extras-plugin</artifactId>
+			<version>${tycho.version}</version>
+		</dependency>
+		<!-- compiler pinned in tycho-compiler-plugin of the consumer poms -->
+		<dependency>
+			<groupId>org.eclipse.jdt</groupId>
+			<artifactId>ecj</artifactId>
+			<version>${ecj.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.eclipse.jdt</groupId>
+			<artifactId>org.eclipse.jdt.core</artifactId>
+			<version>${ecj.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<version>${lombok.version}</version>
 		</dependency>
 		<!-- from test/ directory -->
 		<dependency>

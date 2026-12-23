@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>info.elexis.target</groupId>
+		<artifactId>elexis-target-bundles</artifactId>
+		<version>2026.12.0-SNAPSHOT</version>
+	</parent>
+
+	<!--
+		org.glassfish.jersey.core:jersey-common:3.1.12 with osgi.serviceloader capabilities for SPI Fly (D17 in NOTES.md).
+
+		Stock Jersey/JAX-RS jars have no osgi.serviceloader metadata, so in OSGi
+		ClientBuilder.newBuilder() fails with "Provider for jakarta.ws.rs.client.ClientBuilder cannot be found"
+		(jersey#5851, jakarta-ee/rest#1306). Successor of the patched 3.1.99 builds of the old elexis-p2.
+
+		Provides RuntimeDelegate and AutoDiscoverable (META-INF/services) and looks up AutoDiscoverable itself.
+
+		Classes and all other manifest headers are the unchanged upstream jar; only Bundle-Version,
+		Require-Capability and Provide-Capability are replaced (Ant <manifest mode="update">).
+		Bundle-SymbolicName stays the upstream one. Version: <upstream>.<n>
+		Update: change upstream.version, reset the last segment to 1, compare the upstream Require-Capability
+		(osgi.ee) with the value below.
+	-->
+	<artifactId>jersey-common</artifactId>
+	<version>3.1.12.1</version>
+	<packaging>jar</packaging>
+	<name>jersey-common 3.1.12 with osgi.serviceloader capabilities</name>
+
+	<properties>
+		<upstream.groupId>org.glassfish.jersey.core</upstream.groupId>
+		<upstream.artifactId>jersey-common</upstream.artifactId>
+		<upstream.version>3.1.12</upstream.version>
+		<!-- checked for updates by tools/check-target.py -->
+		<upstream.artifact>${upstream.groupId}:${upstream.artifactId}:${upstream.version}</upstream.artifact>
+		<sources.directory>${project.build.directory}/upstream-sources</sources.directory>
+	</properties>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>unpack-upstream</id>
+						<phase>generate-resources</phase>
+						<goals>
+							<goal>unpack</goal>
+						</goals>
+						<configuration>
+							<artifactItems>
+								<artifactItem>
+									<groupId>${upstream.groupId}</groupId>
+									<artifactId>${upstream.artifactId}</artifactId>
+									<version>${upstream.version}</version>
+									<outputDirectory>${project.build.outputDirectory}</outputDirectory>
+								</artifactItem>
+								<artifactItem>
+									<groupId>${upstream.groupId}</groupId>
+									<artifactId>${upstream.artifactId}</artifactId>
+									<version>${upstream.version}</version>
+									<classifier>sources</classifier>
+									<outputDirectory>${sources.directory}</outputDirectory>
+									<excludes>META-INF/MANIFEST.MF</excludes>
+								</artifactItem>
+							</artifactItems>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-antrun-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>patch-manifest</id>
+						<phase>process-classes</phase>
+						<goals>
+							<goal>run</goal>
+						</goals>
+						<configuration>
+							<target>
+								<!-- update mode: keeps all upstream headers, the attributes below replace existing ones -->
+								<manifest file="${project.build.outputDirectory}/META-INF/MANIFEST.MF" mode="update">
+								<attribute name="Bundle-Version" value="${project.version}"/>
+								<attribute name="Require-Capability" value='osgi.extender;filter:="(&amp;(osgi.extender=osgi.serviceloader.processor)(version&gt;=1.0.0)(!(version&gt;=2.0.0)))";resolution:=optional,osgi.extender;filter:="(&amp;(osgi.extender=osgi.serviceloader.registrar)(version&gt;=1.0.0)(!(version&gt;=2.0.0)))";resolution:=optional,osgi.serviceloader;filter:="(osgi.serviceloader=jakarta.ws.rs.ext.RuntimeDelegate)";cardinality:=multiple;resolution:=optional,osgi.serviceloader;filter:="(osgi.serviceloader=org.glassfish.jersey.internal.spi.AutoDiscoverable)";cardinality:=multiple;resolution:=optional,osgi.ee;filter:="(&amp;(osgi.ee=JavaSE)(version=1.8))"'/>
+								<attribute name="Provide-Capability" value='osgi.serviceloader;osgi.serviceloader="jakarta.ws.rs.ext.RuntimeDelegate",osgi.serviceloader;osgi.serviceloader="org.glassfish.jersey.internal.spi.AutoDiscoverable"'/>
+								</manifest>
+							</target>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<executions>
+					<execution>
+						<!-- the patched upstream manifest as is (a manifestFile also wins over default entries);
+						     only here, NOT for the sources jar (it must not carry the OSGi headers) -->
+						<id>default-jar</id>
+						<configuration>
+							<archive>
+								<manifestFile>${project.build.outputDirectory}/META-INF/MANIFEST.MF</manifestFile>
+								<addMavenDescriptor>false</addMavenDescriptor>
+							</archive>
+						</configuration>
+					</execution>
+					<execution>
+						<id>sources-jar</id>
+						<phase>package</phase>
+						<goals>
+							<goal>jar</goal>
+						</goals>
+						<configuration>
+							<classifier>sources</classifier>
+							<classesDirectory>${sources.directory}</classesDirectory>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+</project>

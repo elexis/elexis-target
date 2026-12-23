@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!--
+		Own / re-packaged bundles that are consumed by elexis.target as MAVEN locations.
+
+		Plain Maven (no Tycho) and deliberately NOT a module of ../pom.xml: Tycho resolves the
+		Maven locations of elexis.target before the reactor builds anything, so these artifacts
+		have to be installed/deployed first:
+
+		    mvn -f bundles/pom.xml clean install     (local use)
+		    ./static-deploy-bundles.sh               (publish, see README)
+
+		Every module has a fixed release version (never SNAPSHOT, no timestamp qualifier):
+		<upstream version>.<n>, where n counts our own rebuilds of the same upstream version.
+		A published version must never be rebuilt with different content.
+	-->
+	<groupId>info.elexis.target</groupId>
+	<artifactId>elexis-target-bundles</artifactId>
+	<version>2026.12.0-SNAPSHOT</version>
+	<packaging>pom</packaging>
+	<name>Elexis Target - own bundles (Maven)</name>
+
+	<modules>
+		<module>hapi.fhir</module>
+		<module>commons-dbcp2</module>
+		<module>jaxws.core</module>
+		<module>jakarta.ws.rs-api</module>
+		<module>jersey-common</module>
+		<module>jersey-client</module>
+		<module>org.opencv</module>
+		<module>org.opencv.cocoa.macosx.aarch64</module>
+		<module>org.opencv.cocoa.macosx.x86_64</module>
+		<module>org.opencv.gtk.linux.x86_64</module>
+		<module>org.opencv.win32.win32.x86_64</module>
+	</modules>
+
+	<properties>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<!-- reproducible jars (fixed entry timestamps) -->
+		<project.build.outputTimestamp>2026-12-16T00:00:00Z</project.build.outputTimestamp>
+	</properties>
+
+	<build>
+		<pluginManagement>
+			<plugins>
+				<plugin>
+					<groupId>org.apache.felix</groupId>
+					<artifactId>maven-bundle-plugin</artifactId>
+					<version>6.2.0</version>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-dependency-plugin</artifactId>
+					<version>3.11.0</version>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-jar-plugin</artifactId>
+					<version>3.5.1</version>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-antrun-plugin</artifactId>
+					<version>3.2.0</version>
+				</plugin>
+				<plugin>
+					<groupId>org.cyclonedx</groupId>
+					<artifactId>cyclonedx-maven-plugin</artifactId>
+					<version>2.9.3</version>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-install-plugin</artifactId>
+					<version>3.2.0</version>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-deploy-plugin</artifactId>
+					<version>3.2.0</version>
+				</plugin>
+				<plugin>
+					<groupId>org.codehaus.mojo</groupId>
+					<artifactId>flatten-maven-plugin</artifactId>
+					<version>1.10.1</version>
+				</plugin>
+			</plugins>
+		</pluginManagement>
+		<plugins>
+			<!-- the published poms must be self-contained: no reference to this (SNAPSHOT, unpublished) parent -->
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>flatten-maven-plugin</artifactId>
+				<configuration>
+					<flattenMode>oss</flattenMode>
+					<outputDirectory>${project.build.directory}</outputDirectory>
+					<pomElements>
+						<!-- our bundles are self-contained (inlined or imported via OSGi from the target):
+						     the published pom must not pull anything in transitively -->
+						<dependencies>remove</dependencies>
+						<build>remove</build>
+					</pomElements>
+				</configuration>
+				<executions>
+					<execution>
+						<id>flatten</id>
+						<phase>process-resources</phase>
+						<goals>
+							<goal>flatten</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- this aggregator itself is never published, only the bundle modules -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-deploy-plugin</artifactId>
+				<inherited>false</inherited>
+				<configuration>
+					<skip>true</skip>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-install-plugin</artifactId>
+				<inherited>false</inherited>
+				<configuration>
+					<skip>true</skip>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+
+	<!--
+		No distributionManagement: publishing goes through ../static-deploy-bundles.sh, which deploys
+		into a local static Maven repository (altDeploymentRepository) that is then rsynced to
+		https://download.elexis.info/maven/
+	-->
+</project>

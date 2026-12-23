@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>info.elexis.target</groupId>
+		<artifactId>elexis-target-bundles</artifactId>
+		<version>2026.12.0-SNAPSHOT</version>
+	</parent>
+
+	<!--
+		info.elexis.target.jaxws.core - JAX-WS 4 (Eclipse Metro, jaxws-rt) as ONE OSGi bundle.
+
+		Successor of ../../bundles/info.elexis.target.jaxws.core (4.100.5), same approach and same exports:
+		  * consumers use Require-Bundle: info.elexis.target.jaxws.core (base ch.docbox.elexis,
+		    ch.elexis.docbox.ws.client, medelexis) and import jakarta.xml.ws / jakarta.jws [4,5)
+		  * SimRel only has the JAX-WS APIs, not the implementation. Metro's own jars are OSGi bundles, but
+		    finding the jakarta.xml.ws.spi.Provider across bundles needs osgi-resource-locator - not tested
+		    in Elexis; the merged bundle is proven at runtime.
+		Content: jaxws-rt and its runtime libraries inlined (SAAJ impl, streambuffer, stax-ex, policy, gmbal,
+		FastInfoset, mimepull, woodstox, JAXB impl, angus). The APIs whose types cross the bundle
+		boundary are imported from the target: jakarta.activation, jakarta.annotation, jakarta.xml.bind.
+		Exports only the APIs: jakarta.jws.*, jakarta.xml.ws.* (xml.ws-api), jakarta.xml.soap.* (saaj-api).
+
+		Version: <jaxws-rt version>.<n>
+	-->
+	<artifactId>jaxws.core</artifactId>
+	<version>4.0.5.0</version>
+	<packaging>bundle</packaging>
+	<name>JAX-WS ${jaxws.version} (Eclipse Metro) as OSGi bundle</name>
+
+	<properties>
+		<jaxws.version>4.0.5</jaxws.version>
+		<!-- API versions of jaxws-ri ${jaxws.version} (jaxws-ri-bom) -->
+		<xml.ws-api.version>4.0.3</xml.ws-api.version>
+		<saaj-api.version>3.0.2</saaj-api.version>
+		<!-- checked for updates by tools/check-target.py -->
+		<upstream.artifact>com.sun.xml.ws:jaxws-rt:${jaxws.version}</upstream.artifact>
+		<sources.directory>${project.build.directory}/merged-sources</sources.directory>
+	</properties>
+
+	<!-- NOT <optional> (maven-bundle-plugin would make the imports optional); flatten removes the dependencies
+	     from the published pom -->
+	<dependencies>
+		<dependency>
+			<groupId>com.sun.xml.ws</groupId>
+			<artifactId>jaxws-rt</artifactId>
+			<version>${jaxws.version}</version>
+			<exclusions>
+				<!-- imported from the target -->
+				<exclusion>
+					<groupId>jakarta.annotation</groupId>
+					<artifactId>jakarta.annotation-api</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>jakarta.xml.bind</groupId>
+					<artifactId>jakarta.xml.bind-api</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>jakarta.activation</groupId>
+					<artifactId>jakarta.activation-api</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<!-- the exported APIs, explicit (versions of the jaxws-ri-bom) -->
+			<groupId>jakarta.xml.ws</groupId>
+			<artifactId>jakarta.xml.ws-api</artifactId>
+			<version>${xml.ws-api.version}</version>
+			<exclusions>
+				<exclusion>
+					<groupId>*</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>jakarta.xml.soap</groupId>
+			<artifactId>jakarta.xml.soap-api</artifactId>
+			<version>${saaj-api.version}</version>
+			<exclusions>
+				<exclusion>
+					<groupId>*</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<!-- XML catalog resolver, was part of the old bundle -->
+			<groupId>com.sun.org.apache.xml.internal</groupId>
+			<artifactId>resolver</artifactId>
+			<version>20050927</version>
+		</dependency>
+		<!-- on the build classpath only for bnd's import version ranges; excluded from embedding below -->
+		<dependency>
+			<groupId>jakarta.xml.bind</groupId>
+			<artifactId>jakarta.xml.bind-api</artifactId>
+			<version>4.0.6</version>
+			<scope>provided</scope>
+		</dependency>
+		<dependency>
+			<groupId>jakarta.activation</groupId>
+			<artifactId>jakarta.activation-api</artifactId>
+			<version>2.1.4</version>
+			<scope>provided</scope>
+		</dependency>
+		<dependency>
+			<groupId>jakarta.annotation</groupId>
+			<artifactId>jakarta.annotation-api</artifactId>
+			<version>2.1.1</version>
+			<scope>provided</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.felix</groupId>
+				<artifactId>maven-bundle-plugin</artifactId>
+				<extensions>true</extensions>
+				<configuration>
+					<instructions>
+						<Bundle-SymbolicName>${project.groupId}.${project.artifactId}</Bundle-SymbolicName>
+						<Bundle-Name>JAX-WS ${jaxws.version} (Eclipse Metro)</Bundle-Name>
+						<Bundle-Version>${project.version}</Bundle-Version>
+						<Bundle-Vendor>Elexis (repackaged Eclipse Metro, https://eclipse-ee4j.github.io/metro-jax-ws/)</Bundle-Vendor>
+						<Bundle-License>EPL-2.0 OR GPL-2.0-with-classpath-exception</Bundle-License>
+
+						<!-- provided-scope APIs are not embedded -->
+						<Embed-Dependency>*;scope=compile|runtime;inline=true</Embed-Dependency>
+						<Embed-Transitive>true</Embed-Transitive>
+
+						<_exportcontents>
+							jakarta.jws.*;version="${xml.ws-api.version}",
+							jakarta.xml.ws.*;version="${xml.ws-api.version}",
+							jakarta.xml.soap.*;version="${saaj-api.version}"
+						</_exportcontents>
+
+						<!--
+							Mandatory: the shared APIs from the target and the JRE. Everything else (servlet container
+							support, com.sun.net.httpserver endpoint publishing, ...) is optional.
+						-->
+						<Import-Package>
+							jakarta.activation.*;version="[2.1,3)",
+							jakarta.annotation.*;version="[2.1,4)",
+							jakarta.xml.bind.*;version="[4.0,5)",
+							javax.xml.*,
+							javax.net.*,
+							javax.management.*,
+							javax.imageio.*,
+							javax.naming.*,
+							javax.crypto.*,
+							javax.security.*,
+							org.w3c.dom.*,
+							org.xml.sax.*,
+							*;resolution:=optional
+						</Import-Package>
+
+						<_removeheaders>Bnd-LastModified,Built-By,Build-Jdk-Spec,Created-By,Tool,Include-Resource,Embedded-Artifacts,Embed-Dependency,Embed-Transitive,Private-Package</_removeheaders>
+						<_reproducible>true</_reproducible>
+						<_noimportjava>true</_noimportjava>
+					</instructions>
+				</configuration>
+			</plugin>
+
+			<!-- sources of the inlined artifacts merged into jaxws.core-<version>-sources.jar (plain manifest) -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>unpack-sources</id>
+						<phase>prepare-package</phase>
+						<goals>
+							<goal>unpack-dependencies</goal>
+						</goals>
+						<configuration>
+							<classifier>sources</classifier>
+							<includeScope>runtime</includeScope>
+							<outputDirectory>${sources.directory}</outputDirectory>
+							<excludes>META-INF/MANIFEST.MF,module-info.java</excludes>
+							<!-- e.g. the 2005 resolver has no sources -->
+							<failOnMissingClassifierArtifact>false</failOnMissingClassifierArtifact>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>sources-jar</id>
+						<phase>package</phase>
+						<goals>
+							<goal>jar</goal>
+						</goals>
+						<configuration>
+							<classifier>sources</classifier>
+							<classesDirectory>${sources.directory}</classesDirectory>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
+			<plugin>
+				<groupId>org.cyclonedx</groupId>
+				<artifactId>cyclonedx-maven-plugin</artifactId>
+				<executions>
+					<execution>
+						<phase>package</phase>
+						<goals>
+							<goal>makeBom</goal>
+						</goals>
+					</execution>
+				</executions>
+				<configuration>
+					<projectType>library</projectType>
+					<includeCompileScope>true</includeCompileScope>
+					<includeProvidedScope>false</includeProvidedScope>
+					<includeRuntimeScope>true</includeRuntimeScope>
+					<includeSystemScope>false</includeSystemScope>
+					<includeTestScope>false</includeTestScope>
+					<includeLicenseText>false</includeLicenseText>
+					<outputFormat>json</outputFormat>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+</project>

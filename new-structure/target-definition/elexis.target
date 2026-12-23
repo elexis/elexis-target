@@ -1,0 +1,1697 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<?pde version="3.8"?>
+<!--
+	Elexis Target 2026-12-java25 (#28301)
+
+	Single target definition used by the Tycho build of elexis-3-core, elexis-3-base,
+	medelexis-3 and medelexis-3-application AND by the IDE (PDE + m2e-pde).
+
+	Structure
+	  1. p2 locations    Eclipse SimRel 2026-12, JustJ 25, Nebula, NatTable, SWTChart, Chromium, Babel
+	  2. Maven locations third party libraries, resolved directly from Maven (replaces the former
+	                     p2-maven-plugin built "maven-p2" repository)
+	       a) OSGi bundles, used as-is
+	       b) non-OSGi (or uncertain) jars that consumers require via Require-Bundle: one location each,
+	          wrapped with an explicit Bundle-SymbolicName that equals the name the former maven-p2
+	          repository used (maven-bundle-plugin naming). The instructions only apply if the jar
+	          has no OSGi manifest, so they are harmless for real bundles.
+	       c) non-OSGi jars nobody requires by name: default wrapping (wrapped.<groupId>.<artifactId>)
+	       d) own re-packaged bundles, built from new-structure/bundles and published as Maven artifacts
+	          (info.elexis.target.hapi.fhir, org.apache.commons.commons-dbcp2,
+	          info.elexis.target.jaxws.core, jakarta.ws.rs-api + jersey-common/-client with SPI Fly capabilities,
+	          org.opencv + native fragments)
+	The former elexis-p2 repository (bundles/ of elexis-target, built with PDE/Tycho) is no longer used.
+
+	Elexis-Server is no longer supported by this target: removed jetty ee10/ee8/osgi-boot/websocket,
+	http2 11.x, servlet-api, equinox.http.*, oauth-filter, jersey-server/container-servlet.
+
+	All p2 units and Maven coordinates were verified to exist on 2026-12-15. Versions were updated within
+	their current major line; major upgrades (h2 2, POI 6, pdfbox 3, EclipseLink 5, Jersey 4, ...) are open.
+--><target name="Elexis 2026-12-java25" sequenceNumber="1">
+	<locations>
+		<!-- ==================== 1. p2 locations ==================== -->
+		<!-- Eclipse SimRel 2026-12 (Eclipse 4.42), pinned to the dated release repository -->
+		<location includeAllPlatforms="true" includeConfigurePhase="false" includeMode="slicer" includeSource="true" type="InstallableUnit">
+			<repository location="https://download.eclipse.org/releases/2026-12/202612091000/"/>
+			<!-- Eclipse base -->
+			<unit id="org.eclipse.platform.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.equinox.executable.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.rcp.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.e4.rcp.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.emf.common.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.emf.ecore.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.emf.databinding.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.emf.edit.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.emf.common.ui.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.emf.edit.ui.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.ecf.core.feature.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.ecf.remoteservice.feature.feature.group" version="0.0.0"/>
+			<!-- ECF filetransfer features no longer exist in 2026-12, the bundles are listed directly -->
+			<unit id="org.eclipse.ecf.filetransfer" version="0.0.0"/>
+			<unit id="org.eclipse.ecf.provider.filetransfer" version="0.0.0"/>
+			<unit id="org.eclipse.ecf.provider.filetransfer.httpclient5" version="0.0.0"/>
+			<unit id="org.eclipse.ecf.provider.filetransfer.httpclient5.win32" version="0.0.0"/>
+			<!-- required by ecf...httpclient5.win32 (Windows NTLM/SPNEGO), only required, not included -->
+			<unit id="org.apache.httpcomponents.client5.httpclient5-win" version="0.0.0"/>
+			<!-- Mylyn WikiText: only the bundles used (medelexis-application: wikitext, wikitext.textile); the feature also
+			     brings context/tasks UI and mediawiki bundles whose Mylyn dependencies are not in the target -->
+			<unit id="org.eclipse.mylyn.wikitext" version="0.0.0"/>
+			<unit id="org.eclipse.mylyn.wikitext.textile" version="0.0.0"/>
+			<!-- SVG support of SWT (org.eclipse.swt.svg, in the platform feature): JFace, workbench, p2 UI etc. require the
+			     capability eclipse.swt;image.format=svg - swt.svg requires JSVG, which the feature does not include -->
+			<unit id="com.github.weisj.jsvg" version="0.0.0"/>
+			<!-- org.eclipse.search (platform feature) requires the split-off org.eclipse.search.core -->
+			<unit id="org.eclipse.search.core" version="0.0.0"/>
+			<unit id="org.apache.felix.scr" version="0.0.0"/>
+			<unit id="org.osgi.service.component.annotations" version="0.0.0"/>
+			<!-- third party bundles the platform features only require (version range) instead of including them,
+			     so the slicer does not pull them in (e4.rcp, platform, equinox.p2.core features) -->
+			<unit id="org.osgi.service.cm" version="0.0.0"/>
+			<unit id="org.osgi.service.component" version="0.0.0"/>
+			<unit id="org.osgi.service.device" version="0.0.0"/>
+			<unit id="org.osgi.service.event" version="0.0.0"/>
+			<unit id="org.osgi.service.metatype" version="0.0.0"/>
+			<unit id="org.osgi.service.provisioning" version="0.0.0"/>
+			<unit id="org.osgi.service.upnp" version="0.0.0"/>
+			<unit id="org.osgi.service.useradmin" version="0.0.0"/>
+			<unit id="org.osgi.service.wireadmin" version="0.0.0"/>
+			<unit id="org.osgi.util.function" version="0.0.0"/>
+			<unit id="org.osgi.util.measurement" version="0.0.0"/>
+			<unit id="org.osgi.util.position" version="0.0.0"/>
+			<unit id="org.osgi.util.promise" version="0.0.0"/>
+			<unit id="org.osgi.util.xml" version="0.0.0"/>
+			<unit id="org.apache.felix.gogo.command" version="0.0.0"/>
+			<unit id="org.apache.felix.gogo.runtime" version="0.0.0"/>
+			<unit id="org.apache.felix.gogo.shell" version="0.0.0"/>
+			<unit id="org.apache.ant" version="0.0.0"/>
+			<unit id="org.eclipse.ecf.provider.filetransfer.httpclientjava" version="0.0.0"/>
+			<unit id="org.eclipse.e4.ui.progress" version="0.0.0"/>
+			<!-- NO jakarta.annotation-api from SimRel (3.0.0): jakarta.annotation-api 2.1.1 comes from Maven (Jersey
+			     location) and satisfies everyone (SimRel e4/debug bundles [2.0,4), Jersey/hk2 3.1 [2.0,3), consumers
+			     [2.1,3), hapi.fhir/jaxws.core [2.1,4)). Both versions together made the OSGi resolver try wiring
+			     permutations (~30 s startup in PDE tests, 2026-12-21). No included SimRel feature pulls 3.0.0 in. -->
+			<!-- jakarta.inject 2 (e4 DI, core/base/medelexis); the platform features only require it. Explicit 2.0.1:
+			     SimRel also has 1.0.5, which contains javax.inject -->
+			<unit id="jakarta.inject.jakarta.inject-api" version="2.0.1"/>
+			<!-- org.osgi.service.prefs.Preferences (core/base/medelexis; ch.elexis.core.application.feature) -->
+			<unit id="org.osgi.service.prefs" version="0.0.0"/>
+			<!-- required by org.eclipse.core.filesystem and core.resources -->
+			<unit id="com.sun.jna" version="0.0.0"/>
+			<unit id="com.sun.jna.platform" version="0.0.0"/>
+			<unit id="org.jsoup" version="0.0.0"/>
+			<!-- required by p2 director -->
+			<unit id="org.sat4j.core" version="0.0.0"/>
+			<unit id="org.sat4j.pb" version="0.0.0"/>
+			<!-- required by org.eclipse.equinox.p2.artifact.repository -->
+			<unit id="org.tukaani.xz" version="0.0.0"/>
+			<!-- required by org.eclipse.e4.ui.css.core -->
+			<unit id="org.apache.batik.constants" version="0.0.0"/>
+			<unit id="org.apache.batik.css" version="0.0.0"/>
+			<unit id="org.apache.batik.i18n" version="0.0.0"/>
+			<unit id="org.apache.batik.util" version="0.0.0"/>
+			<unit id="org.apache.xmlgraphics" version="0.0.0"/>
+			<unit id="org.eclipse.orbit.xml-apis-ext" version="0.0.0"/>
+			<!-- HttpClient 5 (target of the HttpClient 4 -&gt; 5 migration, see ch.elexis.core.httpclient) -->
+			<unit id="org.apache.httpcomponents.client5.httpclient5" version="0.0.0"/>
+			<unit id="org.apache.httpcomponents.core5.httpcore5" version="0.0.0"/>
+			<!-- HTTP/2 for HttpClient 5 (ch.elexis.core.application.feature) -->
+			<unit id="org.apache.httpcomponents.core5.httpcore5-h2" version="0.0.0"/>
+			<!-- HttpClient 4 - still required by core/base/medelexis, remove after the HttpClient 5 migration -->
+			<unit id="org.apache.httpcomponents.httpclient" version="0.0.0"/>
+			<unit id="org.apache.httpcomponents.httpcore" version="0.0.0"/>
+			<!-- ASM (Java 25 capable), used by SPI Fly -->
+			<unit id="org.objectweb.asm" version="0.0.0"/>
+			<unit id="org.objectweb.asm.commons" version="0.0.0"/>
+			<unit id="org.objectweb.asm.tree" version="0.0.0"/>
+			<unit id="org.objectweb.asm.tree.analysis" version="0.0.0"/>
+			<unit id="org.objectweb.asm.util" version="0.0.0"/>
+			<!-- Testing and IDE integration -->
+			<unit id="org.junit" version="0.0.0"/>
+			<unit id="org.hamcrest" version="0.0.0"/>
+			<unit id="org.hamcrest.core" version="0.0.0"/>
+			<unit id="org.hamcrest.library" version="0.0.0"/>
+			<unit id="org.eclipse.jdt.junit.runtime" version="0.0.0"/>
+			<unit id="org.eclipse.jdt.junit4.runtime" version="0.0.0"/>
+			<unit id="org.eclipse.pde.junit.runtime" version="0.0.0"/>
+			<!-- JUnit 5 (Jupiter) next to JUnit 4, for the planned migration (2026-12-21). Pinned to the 5.14 line:
+			     SimRel also has JUnit 6.1.3 (no vintage engine) - both lines in the target would export the same
+			     packages twice (cf. jakarta.annotation-api, slow resolver). junit-vintage-engine runs JUnit 4 tests on
+			     the JUnit platform; org.eclipse.jdt.junit5.runtime (IDE launcher) requires exactly this set [5.14,6) -->
+			<unit id="org.eclipse.jdt.junit5.runtime" version="0.0.0"/>
+			<unit id="junit-jupiter-api" version="5.14.4"/>
+			<unit id="junit-jupiter-engine" version="5.14.4"/>
+			<unit id="junit-jupiter-params" version="5.14.4"/>
+			<unit id="junit-jupiter-migrationsupport" version="5.14.4"/>
+			<unit id="junit-vintage-engine" version="5.14.4"/>
+			<unit id="junit-platform-commons" version="1.14.4"/>
+			<unit id="junit-platform-engine" version="1.14.4"/>
+			<unit id="junit-platform-launcher" version="1.14.4"/>
+			<unit id="junit-platform-runner" version="1.14.4"/>
+			<unit id="junit-platform-suite-api" version="1.14.4"/>
+			<unit id="junit-platform-suite-commons" version="1.14.4"/>
+			<unit id="junit-platform-suite-engine" version="1.14.4"/>
+			<unit id="org.opentest4j" version="1.3.0"/>
+			<unit id="org.apiguardian.api" version="1.1.2"/>
+		</location>
+		<!-- JustJ Java 25 JRE -->
+		<location includeAllPlatforms="true" includeConfigurePhase="false" includeMode="slicer" includeSource="true" type="InstallableUnit">
+			<repository location="https://download.eclipse.org/justj/jres/25/updates/release/25.0.5/"/>
+			<unit id="org.eclipse.justj.openjdk.hotspot.jre.full.feature.group" version="0.0.0"/>
+		</location>
+		<!-- NatTable -->
+		<location includeAllPlatforms="true" includeConfigurePhase="false" includeMode="slicer" includeSource="true" type="InstallableUnit">
+			<repository location="https://download.eclipse.org/nattable/releases/2.8.0/repository/"/>
+			<unit id="org.eclipse.nebula.widgets.nattable.core" version="0.0.0"/>
+			<unit id="org.eclipse.nebula.widgets.nattable.extension.glazedlists" version="0.0.0"/>
+			<unit id="org.eclipse.nebula.widgets.nattable.extension.nebula" version="0.0.0"/>
+		</location>
+		<!-- Orbit 2026-12: NatTable dependencies (no longer contained in the NatTable repository) -->
+		<location includeAllPlatforms="true" includeConfigurePhase="false" includeMode="slicer" includeSource="true" type="InstallableUnit">
+			<repository location="https://download.eclipse.org/tools/orbit/simrel/orbit-aggregation/2026-12/"/>
+			<unit id="ca.odell.glazedlists" version="0.0.0"/>
+			<unit id="org.eclipse.collections.api" version="0.0.0"/>
+			<unit id="org.eclipse.collections.impl" version="0.0.0"/>
+		</location>
+		<!-- Nebula -->
+		<location includeAllPlatforms="true" includeConfigurePhase="false" includeMode="slicer" includeSource="true" type="InstallableUnit">
+			<repository location="https://download.eclipse.org/nebula/updates/release/3.4.0/"/>
+			<unit id="org.eclipse.nebula.cwt.feature.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.nebula.widgets.cdatetime.feature.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.nebula.widgets.tablecombo.feature.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.nebula.widgets.floatingtext.feature.feature.group" version="0.0.0"/>
+			<unit id="org.eclipse.nebula.widgets.richtext" version="0.0.0"/>
+		</location>
+		<!-- SWTChart: only the core bundle (the only one used by core/base/medelexis, requires just org.eclipse.swt).
+		     Not the feature: it includes swtchart.vectorgraphics2d, which pins org.apache.pdfbox/fontbox 2.0.35 next to
+		     our Maven 2.0.37 (duplicate package exports, see NOTES.md 2026-12-21) -->
+		<location includeAllPlatforms="true" includeConfigurePhase="false" includeMode="slicer" includeSource="true" type="InstallableUnit">
+			<repository location="https://download.eclipse.org/swtchart/releases/1.1.0/repository/"/>
+			<unit id="org.eclipse.swtchart" version="0.0.0"/>
+		</location>
+		<!-- Chromium Browser TODO(decide): new-chromium-swt-ee-138 (138.0.1, same feature ids) is available on download.medelexis.ch -->
+		<location includeAllPlatforms="true" includeConfigurePhase="false" includeMode="slicer" includeSource="true" type="InstallableUnit">
+			<repository location="https://download.medelexis.ch/p2/chromium-swt-ee-128/"/>
+			<unit id="com.equo.chromium.feature.feature.group" version="0.0.0"/>
+			<unit id="com.equo.chromium.cef.feature.feature.group" version="0.0.0"/>
+			<unit id="com.equo.chromium.cef.arm.feature.feature.group" version="0.0.0"/>
+		</location>
+		<!-- i18n Babel - R0.20.0 is still the latest Babel release (4.26 translations) -->
+		<location includeAllPlatforms="true" includeConfigurePhase="false" includeMode="slicer" includeSource="true" type="InstallableUnit">
+			<repository location="https://download.eclipse.org/technology/babel/update-site/R0.20.0/2022-12/"/>
+			<!-- (org.eclipse.e4.ui.swt.gtk.nl_* removed 2026-12-21: host bundle org.eclipse.e4.ui.swt.gtk no longer exists) -->
+			<unit id="org.eclipse.swt.nl_de" version="0.0.0"/>
+			<unit id="org.eclipse.swt.nl_fr" version="0.0.0"/>
+			<unit id="org.eclipse.swt.nl_it" version="0.0.0"/>
+			<unit id="org.eclipse.ui.workbench.nl_de" version="0.0.0"/>
+			<unit id="org.eclipse.ui.workbench.nl_fr" version="0.0.0"/>
+			<unit id="org.eclipse.ui.workbench.nl_it" version="0.0.0"/>
+			<unit id="org.eclipse.e4.ui.workbench.renderers.swt.nl_de" version="0.0.0"/>
+			<unit id="org.eclipse.e4.ui.workbench.renderers.swt.nl_fr" version="0.0.0"/>
+			<unit id="org.eclipse.e4.ui.workbench.renderers.swt.nl_it" version="0.0.0"/>
+			<unit id="org.eclipse.jface.nl_de" version="0.0.0"/>
+			<unit id="org.eclipse.jface.nl_fr" version="0.0.0"/>
+			<unit id="org.eclipse.jface.nl_it" version="0.0.0"/>
+			<unit id="org.eclipse.ui.browser.nl_de" version="0.0.0"/>
+			<unit id="org.eclipse.ui.browser.nl_fr" version="0.0.0"/>
+			<unit id="org.eclipse.ui.browser.nl_it" version="0.0.0"/>
+			<unit id="org.eclipse.ui.views.nl_de" version="0.0.0"/>
+			<unit id="org.eclipse.ui.views.nl_fr" version="0.0.0"/>
+			<unit id="org.eclipse.ui.views.nl_it" version="0.0.0"/>
+			<unit id="org.eclipse.equinox.p2.ui.nl_de" version="0.0.0"/>
+			<unit id="org.eclipse.equinox.p2.ui.nl_fr" version="0.0.0"/>
+			<unit id="org.eclipse.equinox.p2.ui.nl_it" version="0.0.0"/>
+			<unit id="org.eclipse.ui.nl_de" version="0.0.0"/>
+			<unit id="org.eclipse.ui.nl_fr" version="0.0.0"/>
+			<unit id="org.eclipse.ui.nl_it" version="0.0.0"/>
+			<unit id="org.eclipse.platform.nl_de" version="0.0.0"/>
+			<unit id="org.eclipse.platform.nl_fr" version="0.0.0"/>
+			<unit id="org.eclipse.platform.nl_it" version="0.0.0"/>
+			<unit id="org.eclipse.e4.ui.workbench.swt.nl_de" version="0.0.0"/>
+			<unit id="org.eclipse.e4.ui.workbench.swt.nl_fr" version="0.0.0"/>
+			<unit id="org.eclipse.e4.ui.workbench.swt.nl_it" version="0.0.0"/>
+		</location>
+		<!-- ==================== 2a. Maven: OSGi bundles ==================== -->
+		<!-- JAXB, Mail, Activation -->
+		<!-- Persistence (EclipseLink) and JDBC -->
+		<!-- Logging (SLF4J, Logback, Log4j bridge) -->
+		<!-- SPI Fly (osgi.serviceloader), ASM comes from SimRel -->
+		<!-- Apache Commons and utilities -->
+		<!-- Misc libraries -->
+		<!-- JAX-RS client (Jersey) -->
+		<!-- Jetty 12 core (client: core application feature; server: tests regiomed.order.test, blueevidence_test, medidata.box.core.test) -->
+		<!-- ==================== 2b. Maven: wrapped, explicit Bundle-SymbolicName ==================== -->
+		<!-- com.h2database -->
+		<!-- h2 2.x blocked by liquibase 3.10.3, see README -->
+		<!-- com.opencsv -->
+		<!-- org.apache-extras.beanshell.bsh -->
+		<!-- com.healthmarketscience.jackcess -->
+		<!-- com.google.zxing.core -->
+		<!-- com.google.zxing.javase -->
+		<!-- com.lowagie.itext -->
+		<!-- org.jfree.jcommon -->
+		<!-- org.jfree.chart -->
+		<!-- org.jfree.chart-swt -->
+		<!-- org.jfree.swtgraphics2d -->
+		<!-- xerces.Impl -->
+		<!-- com.googlecode.libphonenumber -->
+		<!-- org.jdom.2 -->
+		<!-- com.github.kirviq.dumbster -->
+		<!-- com.icegreen.greenmail -->
+		<!-- com.icegreen.greenmail-junit4 -->
+		<!-- org.apache.solr.solrj -->
+		<!-- org.apache.poi -->
+		<!-- org.apache.poi.ooxml -->
+		<!-- org.apache.poi.ooxml-lite -->
+		<!-- org.apache.xmlbeans -->
+		<!-- io.quarkus.arc -->
+		<!-- io.quarkus.vertx -->
+		<!-- io.smallrye.common.smallrye-common-annotation -->
+		<!-- ca.uhn.hapi.base -->
+		<!-- ca.uhn.hapi.structures-v21 -->
+		<!-- ca.uhn.hapi.structures-v22 -->
+		<!-- ca.uhn.hapi.structures-v23 -->
+		<!-- ca.uhn.hapi.structures-v231 -->
+		<!-- ca.uhn.hapi.structures-v24 -->
+		<!-- ca.uhn.hapi.structures-v25 -->
+		<!-- ca.uhn.hapi.structures-v251 -->
+		<!-- ca.uhn.hapi.structures-v26 -->
+		<!-- ca.uhn.hapi.structures-v281 -->
+		<!-- ==================== 2c. Maven: wrapped, default naming ==================== -->
+		<!-- Non-OSGi libraries without Require-Bundle consumers -->
+		<!-- ==================== 2d. own re-packaged bundles (Maven) ==================== -->
+		<!-- HAPI FHIR 8.12.1 (R4 + clients) merged into ONE bundle by new-structure/bundles/hapi.fhir, because the
+		     upstream OSGi metadata is unusable (see NOTES.md). Published with static-deploy-bundles.sh to the static
+		     Maven repository below; for local work: mvn -f bundles/pom.xml install -->
+		<!-- Apache Commons DBCP 2.14.0 with fixed manifest by new-structure/bundles/commons-dbcp2 (BSN
+		     org.apache.commons.commons-dbcp2): upstream imports javax.transaction.xa;mandatory:=partial (DBCP-571) and
+		     javax.transaction (now optional); replaces the source fork 2.13.100 of ../bundles -->
+		<!-- third-party libraries imported by info.elexis.target.hapi.fhir that nothing else in the target provides
+		     (formerly embedded in the old hapi.fhir bundle); all are OSGi bundles -->
+		<!-- CDI 4 API: core/base/medelexis use jakarta.enterprise.context (@ApplicationScoped, @Dependent) [4.0,5).
+		     SimRel 2026-12 only has the old cdi-api 2.0.2 (javax.enterprise) -->
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="CDI 4 API (jakarta.enterprise)" missingManifest="error" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>jakarta.enterprise</groupId>
+					<artifactId>jakarta.enterprise.cdi-api</artifactId>
+					<version>4.1.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>jakarta.enterprise</groupId>
+					<artifactId>jakarta.enterprise.lang-model</artifactId>
+					<version>4.1.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>jakarta.interceptor</groupId>
+					<artifactId>jakarta.interceptor-api</artifactId>
+					<version>2.2.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<!-- cdi-api imports jakarta.el;version="5.0" (= at least 5.0) -->
+					<groupId>jakarta.el</groupId>
+					<artifactId>jakarta.el-api</artifactId>
+					<version>6.0.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="JAXB, Mail, Activation" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.sun.xml.bind</groupId>
+					<artifactId>jaxb-osgi</artifactId>
+					<version>4.0.10</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>jakarta.activation</groupId>
+					<artifactId>jakarta.activation-api</artifactId>
+					<version>2.1.4</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>jakarta.mail</groupId>
+					<artifactId>jakarta.mail-api</artifactId>
+					<version>2.1.5</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>jakarta.xml.bind</groupId>
+					<artifactId>jakarta.xml.bind-api</artifactId>
+					<version>4.0.6</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.angus</groupId>
+					<artifactId>angus-activation</artifactId>
+					<version>2.0.3</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.angus</groupId>
+					<artifactId>jakarta.mail</artifactId>
+					<version>2.0.5</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="Persistence (EclipseLink) and JDBC" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.google.protobuf</groupId>
+					<artifactId>protobuf-java</artifactId>
+					<version>4.31.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>com.mysql</groupId>
+					<artifactId>mysql-connector-j</artifactId>
+					<version>9.7.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>jakarta.persistence</groupId>
+					<artifactId>jakarta.persistence-api</artifactId>
+					<version>3.2.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>jakarta.transaction</groupId>
+					<artifactId>jakarta.transaction-api</artifactId>
+					<version>2.0.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.persistence</groupId>
+					<artifactId>org.eclipse.persistence.asm</artifactId>
+					<version>9.11.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.persistence</groupId>
+					<artifactId>org.eclipse.persistence.core</artifactId>
+					<version>4.0.10</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.persistence</groupId>
+					<artifactId>org.eclipse.persistence.extension</artifactId>
+					<version>4.0.10</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.persistence</groupId>
+					<artifactId>org.eclipse.persistence.jpa.jpql</artifactId>
+					<version>4.0.10</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.persistence</groupId>
+					<artifactId>org.eclipse.persistence.jpa</artifactId>
+					<version>4.0.10</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.osgi</groupId>
+					<artifactId>org.osgi.service.jdbc</artifactId>
+					<version>1.1.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.osgi</groupId>
+					<artifactId>org.osgi.service.jndi</artifactId>
+					<version>1.0.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.postgresql</groupId>
+					<artifactId>postgresql</artifactId>
+					<version>42.7.15</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="Logging (SLF4J, Logback, Log4j bridge)" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>ch.qos.logback</groupId>
+					<artifactId>logback-classic</artifactId>
+					<version>1.5.38</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>ch.qos.logback</groupId>
+					<artifactId>logback-core</artifactId>
+					<version>1.5.38</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.apache.logging.log4j</groupId>
+					<artifactId>log4j-api</artifactId>
+					<version>2.26.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.apache.logging.log4j</groupId>
+					<artifactId>log4j-core</artifactId>
+					<version>2.26.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.jboss.logging</groupId>
+					<artifactId>jboss-logging</artifactId>
+					<version>3.6.3.Final</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.osgi</groupId>
+					<artifactId>slf4j.osgi</artifactId>
+					<version>2.0.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.slf4j</groupId>
+					<artifactId>jcl-over-slf4j</artifactId>
+					<version>2.0.20</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.slf4j</groupId>
+					<artifactId>jul-to-slf4j</artifactId>
+					<version>2.0.20</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.slf4j</groupId>
+					<artifactId>log4j-over-slf4j</artifactId>
+					<version>2.0.20</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.slf4j</groupId>
+					<artifactId>slf4j-api</artifactId>
+					<version>2.0.20</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="SPI Fly (osgi.serviceloader), ASM comes from SimRel" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.apache.aries.spifly</groupId>
+					<artifactId>org.apache.aries.spifly.dynamic.bundle</artifactId>
+					<version>1.3.8</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="Apache Commons and utilities" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>commons-beanutils</groupId>
+					<artifactId>commons-beanutils</artifactId>
+					<version>1.11.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>commons-codec</groupId>
+					<artifactId>commons-codec</artifactId>
+					<version>1.23.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>commons-collections</groupId>
+					<artifactId>commons-collections</artifactId>
+					<version>3.2.2</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>commons-io</groupId>
+					<artifactId>commons-io</artifactId>
+					<version>2.22.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>commons-logging</groupId>
+					<artifactId>commons-logging</artifactId>
+					<version>1.4.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>commons-net</groupId>
+					<artifactId>commons-net</artifactId>
+					<version>3.13.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>joda-time</groupId>
+					<artifactId>joda-time</artifactId>
+					<version>2.15.2</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.apache.commons</groupId>
+					<artifactId>commons-collections4</artifactId>
+					<version>4.6.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.apache.commons</groupId>
+					<artifactId>commons-compress</artifactId>
+					<version>1.28.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.apache.commons</groupId>
+					<artifactId>commons-jexl</artifactId>
+					<version>2.1.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.apache.commons</groupId>
+					<artifactId>commons-lang3</artifactId>
+					<version>3.22.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.apache.commons</groupId>
+					<artifactId>commons-math3</artifactId>
+					<version>3.6.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.apache.commons</groupId>
+					<artifactId>commons-pool2</artifactId>
+					<version>2.13.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.apache.commons</groupId>
+					<artifactId>commons-text</artifactId>
+					<version>1.15.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+		<!-- commons-logging 1.2 = bundle org.apache.commons.logging 1.2.0 (from 1.3.0 on upstream uses the BSN
+		     org.apache.commons.commons-logging, see 1.4.0 above). Same bundle as in 2025-03 (maven-p2); needed by
+		     Require-Bundle: org.apache.commons.logging (core pdfbox, base impfplan.ui, medelexis twilio, application) and
+		     the features listing that id. Own location: a second version of the same artifact -->
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="commons-logging 1.2 (org.apache.commons.logging)" missingManifest="error" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>commons-logging</groupId>
+					<artifactId>commons-logging</artifactId>
+					<version>1.2</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="Misc libraries" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.google.code.gson</groupId>
+					<artifactId>gson</artifactId>
+					<version>2.15.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>com.google.guava</groupId>
+					<artifactId>failureaccess</artifactId>
+					<version>1.0.3</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>com.google.guava</groupId>
+					<artifactId>guava</artifactId>
+					<version>33.8.0-jre</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>com.ibm.icu</groupId>
+					<artifactId>icu4j</artifactId>
+					<version>76.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>com.nimbusds</groupId>
+					<artifactId>nimbus-jose-jwt</artifactId>
+					<version>10.11.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>io.swagger.core.v3</groupId>
+					<artifactId>swagger-annotations</artifactId>
+					<version>2.2.56</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>jakarta.validation</groupId>
+					<artifactId>jakarta.validation-api</artifactId>
+					<version>3.1.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.apache.pdfbox</groupId>
+					<artifactId>fontbox</artifactId>
+					<version>2.0.37</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.apache.pdfbox</groupId>
+					<artifactId>pdfbox</artifactId>
+					<version>2.0.37</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.bouncycastle</groupId>
+					<artifactId>bcpg-jdk18on</artifactId>
+					<version>1.87</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.bouncycastle</groupId>
+					<artifactId>bcprov-jdk18on</artifactId>
+					<version>1.87</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.bouncycastle</groupId>
+					<artifactId>bcutil-jdk18on</artifactId>
+					<version>1.87</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.freemarker</groupId>
+					<artifactId>freemarker</artifactId>
+					<version>2.3.35</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+		<!-- depth=none + explicit list: a transitive walk would also bring the stock jersey-common/-client and
+		     jakarta.ws.rs-api, which lack the osgi.serviceloader capabilities; those three come from the
+		     "JAX-RS/Jersey with osgi.serviceloader capabilities" location (bundles/, D17). hk2 3.0.6 = the version
+		     Jersey 3.1.12 is built with. jakarta.annotation-api 2.1.1: Jersey imports [2.0,3); the ONLY jakarta.annotation-api of the target (see SimRel location) -->
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="JAX-RS client (Jersey)" missingManifest="error" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.glassfish.jersey.ext</groupId>
+					<artifactId>jersey-proxy-client</artifactId>
+					<version>3.1.12</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.glassfish.jersey.inject</groupId>
+					<artifactId>jersey-hk2</artifactId>
+					<version>3.1.12</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.glassfish.jersey.media</groupId>
+					<artifactId>jersey-media-jaxb</artifactId>
+					<version>3.1.12</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.glassfish.jersey.media</groupId>
+					<artifactId>jersey-media-json-gson</artifactId>
+					<version>3.1.12</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.glassfish.jersey.media</groupId>
+					<artifactId>jersey-media-multipart</artifactId>
+					<version>3.1.12</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.glassfish.hk2</groupId>
+					<artifactId>hk2-api</artifactId>
+					<version>3.0.6</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.glassfish.hk2</groupId>
+					<artifactId>hk2-locator</artifactId>
+					<version>3.0.6</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.glassfish.hk2</groupId>
+					<artifactId>hk2-utils</artifactId>
+					<version>3.0.6</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.glassfish.hk2.external</groupId>
+					<artifactId>aopalliance-repackaged</artifactId>
+					<version>3.0.6</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.glassfish.hk2</groupId>
+					<artifactId>osgi-resource-locator</artifactId>
+					<version>1.0.4</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.javassist</groupId>
+					<artifactId>javassist</artifactId>
+					<version>3.33.0-GA</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.jvnet.mimepull</groupId>
+					<artifactId>mimepull</artifactId>
+					<version>1.11.0</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>jakarta.annotation</groupId>
+					<artifactId>jakarta.annotation-api</artifactId>
+					<version>2.1.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<!-- formerly via jersey-server; Require-Bundle in core fhir.model.test, medelexis medidata.box.core.test -->
+					<groupId>jakarta.validation</groupId>
+					<artifactId>jakarta.validation-api</artifactId>
+					<version>3.1.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="JAX-RS/Jersey with osgi.serviceloader capabilities (re-manifested)" missingManifest="error" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>info.elexis.target</groupId>
+					<artifactId>jakarta.ws.rs-api</artifactId>
+					<version>3.1.0.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>info.elexis.target</groupId>
+					<artifactId>jersey-common</artifactId>
+					<version>3.1.12.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>info.elexis.target</groupId>
+					<artifactId>jersey-client</artifactId>
+					<version>3.1.12.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<repositories>
+				<repository>
+					<id>elexis-static</id>
+					<url>https://download.elexis.info/maven/</url>
+				</repository>
+			</repositories>
+		</location>
+		<!-- OpenCV 4.13.0 / JavaCV 1.5.13: host + native fragments (bundles/org.opencv*, D18). VERSIONS PINNED, see the
+		     module poms. The fragments carry Eclipse-PlatformFilter; core ui.feature lists them with os/arch -->
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="OpenCV (org.opencv)" missingManifest="error" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>info.elexis.target</groupId>
+					<artifactId>org.opencv</artifactId>
+					<version>4.13.0.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<repositories>
+				<repository>
+					<id>elexis-static</id>
+					<url>https://download.elexis.info/maven/</url>
+				</repository>
+			</repositories>
+		</location>
+		<!-- own bundles without sources: OpenCV native fragments -->
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="false" label="OpenCV native fragments (no sources)" missingManifest="error" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>info.elexis.target</groupId>
+					<artifactId>org.opencv.cocoa.macosx.aarch64</artifactId>
+					<version>4.13.0.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>info.elexis.target</groupId>
+					<artifactId>org.opencv.cocoa.macosx.x86_64</artifactId>
+					<version>4.13.0.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>info.elexis.target</groupId>
+					<artifactId>org.opencv.gtk.linux.x86_64</artifactId>
+					<version>4.13.0.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>info.elexis.target</groupId>
+					<artifactId>org.opencv.win32.win32.x86_64</artifactId>
+					<version>4.13.0.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<repositories>
+				<repository>
+					<id>elexis-static</id>
+					<url>https://download.elexis.info/maven/</url>
+				</repository>
+			</repositories>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="Jetty 12 core (client: core application feature; server: tests regiomed.order.test, blueevidence_test, medidata.box.core.test)" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.eclipse.jetty</groupId>
+					<artifactId>jetty-client</artifactId>
+					<version>12.0.42</version>
+					<type>jar</type>
+				</dependency>
+				<!-- jetty-client requires org.eclipse.jetty.alpn.client; alpn-java-client is its JDK implementation
+				     (osgi.serviceloader), both included by core ch.elexis.core.application.feature -->
+				<dependency>
+					<groupId>org.eclipse.jetty</groupId>
+					<artifactId>jetty-alpn-client</artifactId>
+					<version>12.0.42</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.jetty</groupId>
+					<artifactId>jetty-alpn-java-client</artifactId>
+					<version>12.0.42</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.jetty</groupId>
+					<artifactId>jetty-http</artifactId>
+					<version>12.0.42</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.jetty</groupId>
+					<artifactId>jetty-io</artifactId>
+					<version>12.0.42</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.jetty</groupId>
+					<artifactId>jetty-server</artifactId>
+					<version>12.0.42</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>org.eclipse.jetty</groupId>
+					<artifactId>jetty-util</artifactId>
+					<version>12.0.42</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="com.h2database" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.h2database</groupId>
+					<artifactId>h2</artifactId>
+					<version>1.4.200</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: com.h2database
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="com.opencsv" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.opencsv</groupId>
+					<artifactId>opencsv</artifactId>
+					<version>5.12.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: com.opencsv
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="org.apache-extras.beanshell.bsh" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.apache-extras.beanshell</groupId>
+					<artifactId>bsh</artifactId>
+					<version>2.0b6</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: org.apache-extras.beanshell.bsh
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="com.healthmarketscience.jackcess" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.healthmarketscience.jackcess</groupId>
+					<artifactId>jackcess</artifactId>
+					<version>4.0.12</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: com.healthmarketscience.jackcess
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="com.google.zxing.core" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.google.zxing</groupId>
+					<artifactId>core</artifactId>
+					<version>3.5.4</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: com.google.zxing.core
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="com.google.zxing.javase" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.google.zxing</groupId>
+					<artifactId>javase</artifactId>
+					<version>3.5.4</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: com.google.zxing.javase
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="com.lowagie.itext" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.lowagie</groupId>
+					<artifactId>itext</artifactId>
+					<version>2.1.7</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: com.lowagie.itext
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="org.jfree.jcommon" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.jfree</groupId>
+					<artifactId>jcommon</artifactId>
+					<version>1.0.24</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: org.jfree.jcommon
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="org.jfree.chart" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.jfree</groupId>
+					<artifactId>jfreechart</artifactId>
+					<version>1.0.19</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: org.jfree.chart
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="org.jfree.chart-swt" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.jfree</groupId>
+					<artifactId>jfreechart-swt</artifactId>
+					<version>1.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: org.jfree.chart-swt
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="org.jfree.swtgraphics2d" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.jfree</groupId>
+					<artifactId>swtgraphics2d</artifactId>
+					<version>1.1.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: org.jfree.swtgraphics2d
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="xerces.Impl" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>xerces</groupId>
+					<artifactId>xercesImpl</artifactId>
+					<version>2.12.2</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: xerces.Impl
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="com.googlecode.libphonenumber" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.googlecode.libphonenumber</groupId>
+					<artifactId>libphonenumber</artifactId>
+					<version>8.13.55</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: com.googlecode.libphonenumber
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="org.jdom.2" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.jdom</groupId>
+					<artifactId>jdom2</artifactId>
+					<version>2.0.6.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: org.jdom.2
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="com.github.kirviq.dumbster" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.github.kirviq</groupId>
+					<artifactId>dumbster</artifactId>
+					<version>1.7.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: com.github.kirviq.dumbster
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="com.icegreen.greenmail" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.icegreen</groupId>
+					<artifactId>greenmail</artifactId>
+					<version>2.1.18</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: com.icegreen.greenmail
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="com.icegreen.greenmail-junit4" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.icegreen</groupId>
+					<artifactId>greenmail-junit4</artifactId>
+					<version>2.1.18</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: com.icegreen.greenmail-junit4
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="org.apache.solr.solrj" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.apache.solr</groupId>
+					<artifactId>solr-solrj</artifactId>
+					<version>9.11.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: org.apache.solr.solrj
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="org.apache.poi" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.apache.poi</groupId>
+					<artifactId>poi</artifactId>
+					<version>5.5.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: org.apache.poi
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="org.apache.poi.ooxml" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.apache.poi</groupId>
+					<artifactId>poi-ooxml</artifactId>
+					<version>5.5.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: org.apache.poi.ooxml
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="org.apache.poi.ooxml-lite" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.apache.poi</groupId>
+					<artifactId>poi-ooxml-lite</artifactId>
+					<version>5.5.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: org.apache.poi.ooxml-lite
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="org.apache.xmlbeans" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>org.apache.xmlbeans</groupId>
+					<artifactId>xmlbeans</artifactId>
+					<version>5.4.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: org.apache.xmlbeans
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="io.quarkus.arc" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>io.quarkus.arc</groupId>
+					<artifactId>arc</artifactId>
+					<version>3.40.2</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: io.quarkus.arc
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="io.quarkus.vertx" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>io.quarkus</groupId>
+					<artifactId>quarkus-vertx</artifactId>
+					<version>3.40.2</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: io.quarkus.vertx
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="io.smallrye.common.smallrye-common-annotation" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>io.smallrye.common</groupId>
+					<artifactId>smallrye-common-annotation</artifactId>
+					<version>2.22.2</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: io.smallrye.common.smallrye-common-annotation
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="ca.uhn.hapi.base" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>ca.uhn.hapi</groupId>
+					<artifactId>hapi-base</artifactId>
+					<version>2.6.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: ca.uhn.hapi.base
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="ca.uhn.hapi.structures-v21" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>ca.uhn.hapi</groupId>
+					<artifactId>hapi-structures-v21</artifactId>
+					<version>2.6.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: ca.uhn.hapi.structures-v21
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="ca.uhn.hapi.structures-v22" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>ca.uhn.hapi</groupId>
+					<artifactId>hapi-structures-v22</artifactId>
+					<version>2.6.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: ca.uhn.hapi.structures-v22
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="ca.uhn.hapi.structures-v23" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>ca.uhn.hapi</groupId>
+					<artifactId>hapi-structures-v23</artifactId>
+					<version>2.6.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: ca.uhn.hapi.structures-v23
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="ca.uhn.hapi.structures-v231" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>ca.uhn.hapi</groupId>
+					<artifactId>hapi-structures-v231</artifactId>
+					<version>2.6.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: ca.uhn.hapi.structures-v231
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="ca.uhn.hapi.structures-v24" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>ca.uhn.hapi</groupId>
+					<artifactId>hapi-structures-v24</artifactId>
+					<version>2.6.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: ca.uhn.hapi.structures-v24
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="ca.uhn.hapi.structures-v25" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>ca.uhn.hapi</groupId>
+					<artifactId>hapi-structures-v25</artifactId>
+					<version>2.6.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: ca.uhn.hapi.structures-v25
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="ca.uhn.hapi.structures-v251" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>ca.uhn.hapi</groupId>
+					<artifactId>hapi-structures-v251</artifactId>
+					<version>2.6.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: ca.uhn.hapi.structures-v251
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="ca.uhn.hapi.structures-v26" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>ca.uhn.hapi</groupId>
+					<artifactId>hapi-structures-v26</artifactId>
+					<version>2.6.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: ca.uhn.hapi.structures-v26
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="ca.uhn.hapi.structures-v281" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>ca.uhn.hapi</groupId>
+					<artifactId>hapi-structures-v281</artifactId>
+					<version>2.6.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<instructions><![CDATA[
+Bundle-Name: ${mvnGroupId}:${mvnArtifactId}:${mvnVersion} (wrapped)
+version: ${version_cleanup;${mvnVersion}}
+Bundle-SymbolicName: ca.uhn.hapi.structures-v281
+Bundle-Version: ${version}
+Import-Package: *;resolution:=optional
+Export-Package: *;version="${version}";-noimport:=true
+DynamicImport-Package: *
+]]></instructions>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="Non-OSGi libraries without Require-Bundle consumers" missingManifest="generate" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.github.virtuald</groupId>
+					<artifactId>curvesapi</artifactId>
+					<version>1.08</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>com.zaxxer</groupId>
+					<artifactId>SparseBitSet</artifactId>
+					<version>1.3</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>net.redhogs.cronparser</groupId>
+					<artifactId>cron-parser-core</artifactId>
+					<version>3.5</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>net.ttddyy</groupId>
+					<artifactId>datasource-proxy</artifactId>
+					<version>1.11.2</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="HAPI FHIR (info.elexis.target.hapi.fhir)" missingManifest="error" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>info.elexis.target</groupId>
+					<artifactId>hapi.fhir</artifactId>
+					<version>8.12.1.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<repositories>
+				<repository>
+					<id>elexis-static</id>
+					<url>https://download.elexis.info/maven/</url>
+				</repository>
+			</repositories>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="Commons DBCP (re-packaged)" missingManifest="error" type="Maven">
+			<dependencies>
+				<dependency>
+					<!-- 2.14.0.1 is broken (sources jar carried the OSGi manifest, incomplete relocation) -->
+					<groupId>info.elexis.target</groupId>
+					<artifactId>commons-dbcp2</artifactId>
+					<version>2.14.0.2</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<repositories>
+				<repository>
+					<id>elexis-static</id>
+					<url>https://download.elexis.info/maven/</url>
+				</repository>
+			</repositories>
+		</location>
+		<!-- JAX-WS 4 runtime (Eclipse Metro jaxws-rt 4.0.5) merged into ONE bundle by new-structure/bundles/jaxws.core;
+		     SimRel only has the APIs. Consumers: Require-Bundle info.elexis.target.jaxws.core;bundle-version="4.0.3" -->
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="JAX-WS (info.elexis.target.jaxws.core)" missingManifest="error" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>info.elexis.target</groupId>
+					<artifactId>jaxws.core</artifactId>
+					<version>4.0.5.0</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+			<repositories>
+				<repository>
+					<id>elexis-static</id>
+					<url>https://download.elexis.info/maven/</url>
+				</repository>
+			</repositories>
+		</location>
+		<location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" label="HAPI FHIR dependencies (Jackson, Caffeine)" missingManifest="error" type="Maven">
+			<dependencies>
+				<dependency>
+					<groupId>com.fasterxml.jackson.core</groupId>
+					<artifactId>jackson-annotations</artifactId>
+					<version>2.23</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>com.fasterxml.jackson.core</groupId>
+					<artifactId>jackson-core</artifactId>
+					<version>2.23.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>com.fasterxml.jackson.core</groupId>
+					<artifactId>jackson-databind</artifactId>
+					<version>2.23.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>com.fasterxml.jackson.datatype</groupId>
+					<artifactId>jackson-datatype-jsr310</artifactId>
+					<version>2.23.1</version>
+					<type>jar</type>
+				</dependency>
+				<dependency>
+					<groupId>com.github.ben-manes.caffeine</groupId>
+					<artifactId>caffeine</artifactId>
+					<version>3.3.1</version>
+					<type>jar</type>
+				</dependency>
+			</dependencies>
+		</location>
+	</locations>
+	<targetJRE path="org.eclipse.jdt.launching.JRE_CONTAINER/org.eclipse.jdt.internal.debug.ui.launcher.StandardVMType/JavaSE-25"/>
+</target>

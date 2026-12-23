@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>info.elexis.target</groupId>
+		<artifactId>elexis-target-bundles</artifactId>
+		<version>2026.12.0-SNAPSHOT</version>
+	</parent>
+
+	<!--
+		org.apache.commons.commons-dbcp2 - the UNCHANGED upstream Apache Commons DBCP classes with a fixed manifest.
+
+		Replaces the source fork bundles/org.apache.commons.commons-dbcp2 (2.13.100, branch 2025-03-java21). Still needed as of
+		2.14.0 (checked 2026-12-16); the upstream manifest imports
+		  * javax.transaction.xa;partial=true;mandatory:=partial (DBCP-571) - nothing exports that, the package
+		    comes from the JRE (java.transaction.xa) -> imported without the attributes
+		  * javax.transaction (JTA 1.x) - not in the target, only jakarta.transaction -> optional import.
+		    Only org.apache.commons.dbcp2.managed (BasicManagedDataSource & co.) uses it; Elexis does not.
+		    (The fork rewrote the sources to jakarta.transaction instead. 2.14.0.1 tried the same with
+		    maven-shade-plugin relocation, which missed TransactionContext$1 - so no bytecode rewriting.)
+
+		Version: <upstream version>.<n>; n starts at 1 because the bundle keeps the upstream symbolic name and
+		must never be equal to an upstream version. 2.14.0.1 (shade-based) is broken, do not use.
+		Updating: change dbcp2.version, compare the upstream manifest with the instructions below, set the
+		project version to <dbcp2.version>.1.
+	-->
+	<artifactId>commons-dbcp2</artifactId>
+	<version>2.14.0.2</version>
+	<packaging>bundle</packaging>
+	<name>Apache Commons DBCP ${dbcp2.version} (OSGi manifest fixed)</name>
+
+	<properties>
+		<dbcp2.version>2.14.0</dbcp2.version>
+		<!-- checked for updates by tools/check-target.py -->
+		<upstream.artifact>org.apache.commons:commons-dbcp2:${dbcp2.version}</upstream.artifact>
+		<sources.directory>${project.build.directory}/merged-sources</sources.directory>
+	</properties>
+
+	<dependencies>
+		<!-- NOT <optional> (maven-bundle-plugin would make its imports optional); flatten removes it from the
+		     published pom -->
+		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-dbcp2</artifactId>
+			<version>${dbcp2.version}</version>
+			<exclusions>
+				<!-- pool2, logging, transaction API come from the target (Import-Package) -->
+				<exclusion>
+					<groupId>*</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.felix</groupId>
+				<artifactId>maven-bundle-plugin</artifactId>
+				<extensions>true</extensions>
+				<configuration>
+					<instructions>
+						<Bundle-SymbolicName>org.apache.commons.commons-dbcp2</Bundle-SymbolicName>
+						<Bundle-Name>Apache Commons DBCP ${dbcp2.version} (OSGi manifest fixed)</Bundle-Name>
+						<Bundle-Version>${project.version}</Bundle-Version>
+						<Bundle-Vendor>Elexis (repackaged Apache Commons DBCP, https://commons.apache.org/proper/commons-dbcp/)</Bundle-Vendor>
+						<Bundle-License>Apache-2.0</Bundle-License>
+
+						<Embed-Dependency>commons-dbcp2;inline=true</Embed-Dependency>
+						<_exportcontents>org.apache.commons.dbcp2.*;version="${dbcp2.version}"</_exportcontents>
+
+						<!-- explicit ranges: pool2 / logging are not on the build classpath (excluded above) -->
+						<Import-Package>
+							javax.transaction;resolution:=optional,
+							javax.transaction.xa,
+							org.apache.commons.logging;version="[1.2,2)",
+							org.apache.commons.pool2.*;version="[2.13,3)",
+							*
+						</Import-Package>
+
+						<_removeheaders>Bnd-LastModified,Built-By,Build-Jdk-Spec,Created-By,Tool,Include-Resource,Embedded-Artifacts,Embed-Dependency,Private-Package</_removeheaders>
+						<_reproducible>true</_reproducible>
+						<_noimportjava>true</_noimportjava>
+					</instructions>
+				</configuration>
+			</plugin>
+
+			<!-- sources: upstream -sources.jar re-attached as hapi.fhir does; plain manifest, PDE generates the
+			     source bundle (a sources jar with the bundle's own OSGi manifest breaks the target, see 2.14.0.1) -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>unpack-sources</id>
+						<phase>prepare-package</phase>
+						<goals>
+							<goal>unpack-dependencies</goal>
+						</goals>
+						<configuration>
+							<classifier>sources</classifier>
+							<includeArtifactIds>commons-dbcp2</includeArtifactIds>
+							<includeScope>runtime</includeScope>
+							<outputDirectory>${sources.directory}</outputDirectory>
+							<excludes>META-INF/MANIFEST.MF</excludes>
+							<failOnMissingClassifierArtifact>true</failOnMissingClassifierArtifact>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>sources-jar</id>
+						<phase>package</phase>
+						<goals>
+							<goal>jar</goal>
+						</goals>
+						<configuration>
+							<classifier>sources</classifier>
+							<classesDirectory>${sources.directory}</classesDirectory>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+</project>
